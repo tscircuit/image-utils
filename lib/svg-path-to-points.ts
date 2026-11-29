@@ -36,6 +36,9 @@ export function svgPathToPoints(
   let currentY = 0
   let subpathStartX = 0
   let subpathStartY = 0
+  let previousCommand = ""
+  let lastControlX = 0
+  let lastControlY = 0
 
   for (const segment of segments) {
     const cmd = segment[0]
@@ -87,17 +90,29 @@ export function svgPathToPoints(
         const segmentPath = `M ${currentX} ${currentY} C ${segment[1]} ${segment[2]} ${segment[3]} ${segment[4]} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = segment[3]
+        lastControlY = segment[4]
         currentX = endX
         currentY = endY
         break
       }
 
       case "S": {
+        const control1X =
+          previousCommand === "C" || previousCommand === "S"
+            ? 2 * currentX - lastControlX
+            : currentX
+        const control1Y =
+          previousCommand === "C" || previousCommand === "S"
+            ? 2 * currentY - lastControlY
+            : currentY
         const endX = segment[3]
         const endY = segment[4]
-        const segmentPath = `M ${currentX} ${currentY} S ${segment[1]} ${segment[2]} ${endX} ${endY}`
+        const segmentPath = `M ${currentX} ${currentY} C ${control1X} ${control1Y} ${segment[1]} ${segment[2]} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = segment[1]
+        lastControlY = segment[2]
         currentX = endX
         currentY = endY
         break
@@ -109,17 +124,29 @@ export function svgPathToPoints(
         const segmentPath = `M ${currentX} ${currentY} Q ${segment[1]} ${segment[2]} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = segment[1]
+        lastControlY = segment[2]
         currentX = endX
         currentY = endY
         break
       }
 
       case "T": {
+        const controlX =
+          previousCommand === "Q" || previousCommand === "T"
+            ? 2 * currentX - lastControlX
+            : currentX
+        const controlY =
+          previousCommand === "Q" || previousCommand === "T"
+            ? 2 * currentY - lastControlY
+            : currentY
         const endX = segment[1]
         const endY = segment[2]
-        const segmentPath = `M ${currentX} ${currentY} T ${endX} ${endY}`
+        const segmentPath = `M ${currentX} ${currentY} Q ${controlX} ${controlY} ${endX} ${endY}`
         const sampledPoints = sampleCurveSegment(segmentPath, samplesPerUnit)
         currentPoints.push(...sampledPoints)
+        lastControlX = controlX
+        lastControlY = controlY
         currentX = endX
         currentY = endY
         break
@@ -136,6 +163,8 @@ export function svgPathToPoints(
         break
       }
     }
+
+    previousCommand = cmd
   }
 
   if (currentPoints.length > 0) {
