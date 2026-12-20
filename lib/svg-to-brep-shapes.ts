@@ -135,11 +135,13 @@ export function getTransformedSvgPathRoutes({
   height: number
   transform: Matrix
 }): Point[][] {
-  const viewBox = getSvgViewBox(svg)
+  // Examples in comments or CDATA can contain both viewBox and path markup.
+  const markup = svg.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, "")
+  const viewBox = getSvgViewBox(markup)
   const scaleX = width / viewBox.width
   const scaleY = height / viewBox.height
 
-  return getSvgPathDataList(svg).flatMap((pathData) =>
+  return getSvgPathDataList(markup).flatMap((pathData) =>
     svgPathToPoints(pathData, 0.03).map((pointList) =>
       pointList
         .map((point) =>
