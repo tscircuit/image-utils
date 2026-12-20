@@ -518,12 +518,18 @@ const compare = async (
   const height = Math.max(reference.height, current.height)
   const minWidth = Math.min(reference.width, current.width)
   const minHeight = Math.min(reference.height, current.height)
-  const totalPixels = width * height
+  const totalPixels =
+    reference.width * reference.height +
+    current.width * current.height -
+    minWidth * minHeight
   let differentPixels = 0
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      if (x >= minWidth || y >= minHeight) {
+      const inReference = x < reference.width && y < reference.height
+      const inCurrent = x < current.width && y < current.height
+      if (!inReference && !inCurrent) continue
+      if (!inReference || !inCurrent) {
         differentPixels += 1
         continue
       }
@@ -539,8 +545,8 @@ const compare = async (
           img2: current,
           x,
           y,
-          width,
-          height,
+          width: minWidth,
+          height: minHeight,
           minWidth,
           minHeight,
         })
@@ -598,7 +604,10 @@ const createDiff = async ({
     for (let x = 0; x < width; x += 1) {
       const index = (y * width + x) * 4
 
-      if (x >= minWidth || y >= minHeight) {
+      const inReference = x < referencePng.width && y < referencePng.height
+      const inCurrent = x < currentPng.width && y < currentPng.height
+      if (!inReference && !inCurrent) continue
+      if (!inReference || !inCurrent) {
         diffData[index] = highlight.R
         diffData[index + 1] = highlight.G
         diffData[index + 2] = highlight.B
@@ -617,8 +626,8 @@ const createDiff = async ({
           img2: currentPng,
           x,
           y,
-          width,
-          height,
+          width: minWidth,
+          height: minHeight,
           minWidth,
           minHeight,
         })
