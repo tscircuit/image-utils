@@ -314,7 +314,7 @@ class IgnoreCaretComparator {
   private _state: "init" | "caretDetected" = "init"
 
   constructor(baseComparator: Comparator, pixelRatio?: number) {
-    this.pixelRatio = pixelRatio ? Math.floor(pixelRatio) : 1
+    this.pixelRatio = pixelRatio ? Math.max(1, Math.round(pixelRatio)) : 1
     this._baseComparator = baseComparator
   }
 
