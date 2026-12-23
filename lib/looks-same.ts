@@ -120,10 +120,17 @@ const bytesEqual = (bytes1: Uint8Array, bytes2: Uint8Array) => {
 
 const parseHexColor = (color?: string): RgbColor => {
   if (!color) return DEFAULT_HIGHLIGHT
-  const match = /^#?([0-9a-fA-F]{6})$/.exec(color.trim())
+  const match = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(color.trim())
   if (!match) return DEFAULT_HIGHLIGHT
 
-  const hex = match[1]
+  const raw = match[1]
+  const hex =
+    raw.length === 3
+      ? raw
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : raw
   return {
     R: Number.parseInt(hex.slice(0, 2), 16),
     G: Number.parseInt(hex.slice(2, 4), 16),
