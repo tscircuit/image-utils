@@ -437,6 +437,7 @@ type PreparedOptions = {
   ignoreAntialiasing: boolean
   antialiasingTolerance: number
   pixelRatio?: number
+  percentThreshold: number
 }
 
 type CompareResult = {
@@ -468,6 +469,7 @@ const prepareOptions = (options: BaseOptions = {}): PreparedOptions => {
     ignoreAntialiasing: options.ignoreAntialiasing ?? true,
     antialiasingTolerance: options.antialiasingTolerance ?? 0,
     pixelRatio: options.pixelRatio,
+    percentThreshold: options.percentThreshold ?? 0,
   }
 }
 
@@ -551,8 +553,13 @@ const compare = async (
     }
   }
 
+  // percentThreshold is a percentage of the compared pixels: a difference at or
+  // below it still counts as equal. The default of 0 keeps the exact comparison.
+  const percentChanged =
+    totalPixels === 0 ? 0 : (differentPixels / totalPixels) * 100
+
   return {
-    equal: differentPixels === 0,
+    equal: percentChanged <= options.percentThreshold,
     differentPixels,
     totalPixels,
   }
