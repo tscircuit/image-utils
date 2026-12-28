@@ -132,9 +132,6 @@ const parseHexColor = (color?: string): RgbColor => {
 }
 
 const makeCIEDE2000Comparator = (tolerance: number): Comparator => {
-  const upperBound = tolerance * 6.2
-  const lowerBound = tolerance * 0.695
-
   let rgbColor1: RgbColor | null = null
   let rgbColor2: RgbColor | null = null
   let labColor1: { L: number; a: number; b: number } | null = null
@@ -184,15 +181,11 @@ const makeCIEDE2000Comparator = (tolerance: number): Comparator => {
       labColor2 = lab2
     }
 
-    const cie76 = Math.sqrt(
-      (lab1.L - lab2.L) * (lab1.L - lab2.L) +
-        (lab1.a - lab2.a) * (lab1.a - lab2.a) +
-        (lab1.b - lab2.b) * (lab1.b - lab2.b),
-    )
-
-    if (cie76 >= upperBound) return false
-    if (cie76 <= lowerBound) return true
-
+    // CIEDE2000 is not bounded tightly enough by a CIE76 shortcut to be
+    // skipped: pairs with a small CIE76 can exceed the tolerance (1.39 against
+    // a tolerance of 2 gives 2.02) and pairs with a large CIE76 can sit inside
+    // it (14.32 against 2.3 gives 2.21). Compare the real metric every time;
+    // identical colours and the Lab cache above still short-circuit.
     return colorDiff.diff(lab1, lab2) < tolerance
   }
 }
